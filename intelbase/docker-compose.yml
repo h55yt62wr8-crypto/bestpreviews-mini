@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: intelbase
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d intelbase"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@db:5432/intelbase
+      SPIDERFOOT_API_URL: ${SPIDERFOOT_API_URL:-}
+    ports:
+      - "${PORT:-8787}:8787"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Optional. Start with:  SPIDERFOOT_API_URL=http://spiderfoot:5001 docker compose --profile spiderfoot up -d
+  # Built from the official repo (there is no official image on Docker Hub). Not exposed publicly.
+  spiderfoot:
+    profiles: ["spiderfoot"]
+    build: https://github.com/smicallef/spiderfoot.git#v4.0
+    restart: unless-stopped
+    volumes:
+      - sfdata:/var/lib/spiderfoot
+
+volumes:
+  pgdata:
+  sfdata:

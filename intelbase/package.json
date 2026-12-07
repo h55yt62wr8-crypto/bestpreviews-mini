@@ -1,0 +1,18 @@
+{
+  "name": "intelbase",
+  "version": "1.0.0",
+  "private": true,
+  "description": "IntelBase OSINT Telegram Mini App: breach and threat-intel lookups paid with Telegram Stars",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch --env-file=.env src/server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "pg": "^8.13.1"
+  }
+}

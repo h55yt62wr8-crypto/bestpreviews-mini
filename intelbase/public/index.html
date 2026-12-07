@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>IntelBase</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #0e1116);
+    --bg2: var(--tg-theme-secondary-bg-color, #161b22);
+    --text: var(--tg-theme-text-color, #e6edf3);
+    --hint: var(--tg-theme-hint-color, #8b949e);
+    --accent: var(--tg-theme-button-color, #2f81f7);
+    --accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --danger: #f85149; --high: #f0883e; --med: #d29922; --low: #3fb950; --info: #8b949e;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding-bottom: 72px; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 6px; }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: .3px; }
+  .pill { background: var(--bg2); border-radius: 999px; padding: 4px 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  main { padding: 8px 16px; }
+  section[hidden] { display: none; }
+  .card { background: var(--bg2); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
+  label { display: block; font-size: 12px; color: var(--hint); margin: 0 0 6px; text-transform: uppercase; letter-spacing: .5px; }
+  input, select, textarea { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid transparent; background: var(--bg); color: var(--text); font: inherit; outline: none; }
+  input:focus, select:focus { border-color: var(--accent); }
+  .seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
+  .seg button { padding: 8px 0; border-radius: 9px; border: 0; background: var(--bg); color: var(--text); font: inherit; font-size: 13px; }
+  .seg button.on { background: var(--accent); color: var(--accent-text); }
+  .src { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid rgba(127,127,127,.15); }
+  .src:first-child { border-top: 0; }
+  .src input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .src .name { flex: 1; }
+  .src .cost { color: var(--hint); font-size: 13px; }
+  .src.off { opacity: .45; }
+  .btn { width: 100%; padding: 13px; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-text); font: inherit; font-weight: 600; }
+  .btn:disabled { opacity: .5; }
+  .btn.ghost { background: var(--bg); color: var(--text); }
+  .row { display: flex; gap: 8px; }
+  .muted { color: var(--hint); font-size: 13px; }
+  .finding { border-left: 3px solid var(--info); padding: 8px 0 8px 10px; margin: 8px 0; }
+  .finding .t { font-weight: 600; }
+  .finding .m { color: var(--hint); font-size: 12px; margin-top: 2px; }
+  .finding .d { font-size: 13px; margin-top: 4px; word-break: break-word; }
+  .sev-CRITICAL { border-color: var(--danger); } .sev-HIGH { border-color: var(--high); } .sev-MEDIUM { border-color: var(--med); } .sev-LOW { border-color: var(--low); }
+  .badge { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 5px; margin-left: 6px; color: #fff; background: var(--info); vertical-align: 1px; }
+  .badge.CRITICAL { background: var(--danger); } .badge.HIGH { background: var(--high); } .badge.MEDIUM { background: var(--med); } .badge.LOW { background: var(--low); }
+  .status { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .status span { font-size: 12px; padding: 3px 8px; border-radius: 6px; background: var(--bg); }
+  .status .bad { color: var(--danger); }
+  .pack { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid rgba(127,127,127,.15); }
+  .pack:first-of-type { border-top: 0; }
+  .pack button { width: auto; padding: 9px 14px; white-space: nowrap; flex-shrink: 0; }
+  .wl { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid rgba(127,127,127,.15); }
+  .wl:first-child { border-top: 0; }
+  .wl .x { flex: 1; min-width: 0; }
+  .wl .x div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wl button { border: 0; background: var(--bg); color: var(--text); border-radius: 8px; padding: 7px 10px; font: inherit; font-size: 13px; }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: var(--bg2); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
+  nav button { flex: 1; border: 0; background: none; color: var(--hint); font: inherit; font-size: 13px; padding: 8px 0; border-radius: 9px; }
+  nav button.on { color: var(--accent); font-weight: 600; }
+  #graph { width: 100%; height: auto; display: block; }
+  .toast { position: fixed; left: 16px; right: 16px; bottom: 80px; background: #222; color: #fff; padding: 12px 14px; border-radius: 10px; opacity: 0; transform: translateY(8px); transition: .2s; pointer-events: none; z-index: 10; }
+  .toast.show { opacity: 1; transform: none; }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: s .7s linear infinite; vertical-align: -2px; margin-right: 6px; }
+  @keyframes s { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>🛰 IntelBase</h1>
+  <span class="pill" id="credits">— cr</span>
+</header>
+
+<main>
+  <!-- RECON -->
+  <section id="tab-recon">
+    <div class="card">
+      <div class="seg" id="vectors"></div>
+      <label for="target">Target</label>
+      <input id="target" autocomplete="off" autocapitalize="off" spellcheck="false" />
+    </div>
+    <div class="card">
+      <label>Sources</label>
+      <div id="sources"></div>
+    </div>
+    <button class="btn" id="run">Run scan</button>
+    <p class="muted" style="text-align:center;margin:10px 0 14px">Only check assets you own or are authorised to assess. Failed sources are refunded.</p>
+    <div id="results"></div>
+  </section>
+
+  <!-- WATCHLIST -->
+  <section id="tab-watch" hidden>
+    <div class="card">
+      <label>Add target</label>
+      <div class="row" style="margin-bottom:8px">
+        <select id="wl-vector" style="flex:0 0 38%"></select>
+        <input id="wl-target" placeholder="target" autocomplete="off" autocapitalize="off" />
+      </div>
+      <input id="wl-notes" placeholder="Notes (optional)" maxlength="240" style="margin-bottom:8px" />
+      <button class="btn" id="wl-add">Add to watchlist</button>
+    </div>
+    <div class="card" id="wl-list"><span class="muted">Loading…</span></div>
+  </section>
+
+  <!-- WALLET -->
+  <section id="tab-wallet" hidden>
+    <div class="card">
+      <label>Balance</label>
+      <div style="font-size:28px;font-weight:700" id="w-credits">—</div>
+      <div class="muted" id="w-stars"></div>
+    </div>
+    <div class="card">
+      <label>Buy credits with Telegram Stars</label>
+      <div id="packs"></div>
+      <div id="dev-grant" hidden style="margin-top:10px"><button class="btn ghost" id="dev-btn">DEV: add 100 free credits</button></div>
+    </div>
+    <div class="card">
+      <label>Recent purchases</label>
+      <div id="tx"><span class="muted">None yet.</span></div>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button data-tab="recon" class="on">🔎 Recon</button>
+  <button data-tab="watch">👁 Watchlist</button>
+  <button data-tab="wallet">⭐ Wallet</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const tg = window.Telegram?.WebApp;
+  tg?.ready(); tg?.expand();
+
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const PLACEHOLDER = { email: "name@example.com", domain: "example.com", ip: "203.0.113.7", username: "handle" };
+  const state = { cfg: null, vector: "email", credits: null };
+
+  const devId = new URLSearchParams(location.search).get("dev");
+  function headers() {
+    const h = { "Content-Type": "application/json" };
+    if (tg?.initData) h["X-Telegram-Init-Data"] = tg.initData;
+    else if (devId) h["X-Dev-User-Id"] = devId;
+    return h;
+  }
+  async function api(path, opts = {}) {
+    const res = await fetch("/api" + path, { ...opts, headers: headers() });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw Object.assign(new Error(body.error || `HTTP ${res.status}`), { status: res.status, body });
+    return body;
+  }
+  let toastTimer;
+  function toast(msg) {
+    const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+  }
+  function haptic(kind) { try { tg?.HapticFeedback?.notificationOccurred(kind); } catch {} }
+  function setCredits(n) {
+    state.credits = n;
+    $("#credits").textContent = `${n ?? "—"} cr`;
+    $("#w-credits").textContent = `${n ?? "—"} credits`;
+    updateRunButton();
+  }
+
+  // ---------- tabs
+  document.querySelectorAll("nav button").forEach((b) => b.onclick = () => {
+    document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("on", x === b));
+    for (const t of ["recon", "watch", "wallet"]) $("#tab-" + t).hidden = t !== b.dataset.tab;
+    if (b.dataset.tab === "watch") loadWatchlist();
+    if (b.dataset.tab === "wallet") loadWallet();
+  });
+
+  // ---------- recon
+  function renderVectors() {
+    $("#vectors").innerHTML = state.cfg.vectors.map((v) => `<button data-v="${v}" class="${v === state.vector ? "on" : ""}">${v}</button>`).join("");
+    $("#vectors").querySelectorAll("button").forEach((b) => b.onclick = () => { state.vector = b.dataset.v; renderVectors(); renderSources(); });
+    $("#target").placeholder = PLACEHOLDER[state.vector];
+    $("#target").type = state.vector === "email" ? "email" : "text";
+  }
+  function renderSources() {
+    $("#sources").innerHTML = state.cfg.sources.map((s) => {
+      const usable = s.enabled && s.vectors.includes(state.vector);
+      const why = !s.enabled ? "not configured" : !usable ? `no ${state.vector} support` : `${s.cost} cr`;
+      return `<label class="src ${usable ? "" : "off"}" style="text-transform:none;letter-spacing:0;font-size:15px;color:var(--text);margin:0">
+        <input type="checkbox" value="${s.id}" ${usable ? "checked" : "disabled"} />
+        <span class="name">${esc(s.name)}</span><span class="cost">${why}</span></label>`;
+    }).join("");
+    $("#sources").querySelectorAll("input").forEach((i) => i.onchange = updateRunButton);
+    updateRunButton();
+  }
+  function selectedSources() { return [...$("#sources").querySelectorAll("input:checked")].map((i) => i.value); }
+  function updateRunButton() {
+    if (!state.cfg) return;
+    const cost = selectedSources().reduce((s, id) => s + state.cfg.sources.find((x) => x.id === id).cost, 0);
+    const btn = $("#run");
+    if (btn.dataset.busy) return;
+    btn.disabled = cost === 0;
+    btn.textContent = cost ? `Run scan · ${cost} credits` : "Select a source";
+  }
+
+  $("#run").onclick = async () => {
+    const target = $("#target").value.trim();
+    if (!target) return toast("Enter a target first.");
+    const btn = $("#run");
+    btn.dataset.busy = "1"; btn.disabled = true; btn.innerHTML = `<span class="spinner"></span>Scanning…`;
+    $("#results").innerHTML = "";
+    try {
+      const r = await api("/recon", { method: "POST", body: JSON.stringify({ target, vector: state.vector, sources: selectedSources() }) });
+      setCredits(r.remainingCredits);
+      renderResults(r);
+      haptic(r.findings.some((f) => ["CRITICAL", "HIGH"].includes(f.severity)) ? "warning" : "success");
+    } catch (e) {
+      haptic("error");
+      if (e.status === 402) {
+        toast(`Not enough credits (need ${e.body.requiredCredits}).`);
+        document.querySelector('nav button[data-tab="wallet"]').click();
+      } else toast(e.message);
+    } finally {
+      delete btn.dataset.busy; updateRunButton();
+    }
+  };
+
+  function renderResults(r) {
+    const status = Object.entries(r.sourceStatus).map(([k, s]) => {
+      const name = state.cfg.sources.find((x) => x.id === k)?.name || k;
+      return s.ok ? `<span>✓ ${esc(name)} · ${s.findings}</span>` : `<span class="bad" title="${esc(s.error)}">✕ ${esc(name)} (refunded)</span>`;
+    }).join("");
+    const findings = r.findings.length
+      ? r.findings.map((f) => `<div class="finding sev-${esc(f.severity)}">
+          <div class="t">${esc(f.title)}<span class="badge ${esc(f.severity)}">${esc(f.severity)}</span></div>
+          <div class="m">${esc(f.source)}${f.date ? " · " + esc(f.date) : ""}</div>
+          ${f.detail ? `<div class="d">${esc(f.detail)}</div>` : ""}</div>`).join("")
+      : `<p class="muted">No exposures found for this target. 🎉</p>`;
+    const errors = Object.entries(r.sourceStatus).filter(([, s]) => !s.ok).map(([k, s]) => `<div class="muted">${esc(k)}: ${esc(s.error)}</div>`).join("");
+
+    $("#results").innerHTML = `
+      <div class="card">
+        <label>Results · ${esc(r.target)}</label>
+        <div class="muted">${r.creditsCharged} credits charged${r.creditsRefunded ? `, ${r.creditsRefunded} refunded` : ""}</div>
+        <div class="status">${status}</div>${errors ? `<div style="margin-top:8px">${errors}</div>` : ""}
+      </div>
+      ${r.graph.nodes.length > 1 ? `<div class="card"><label>Pivot graph</label>${graphSvg(r.graph)}</div>` : ""}
+      <div class="card"><label>Findings (${r.findings.length})</label>${findings}</div>
+      <button class="btn ghost" id="watch-this">👁 Add ${esc(r.target)} to watchlist</button>`;
+    $("#watch-this").onclick = () => addWatch(r.vector, r.target, "");
+  }
+
+  function graphSvg(g) {
+    const W = 340, H = 300, cx = W / 2, cy = H / 2;
+    const others = g.nodes.slice(1, 25);
+    const groups = [...new Set(others.map((n) => n.group))];
+    const palette = ["#2f81f7", "#f0883e", "#3fb950", "#a371f7", "#db61a2", "#d29922", "#39c5cf", "#f85149"];
+    const color = (grp) => palette[groups.indexOf(grp) % palette.length];
+    const pts = others.map((n, i) => {
+      const a = (i / others.length) * Math.PI * 2 - Math.PI / 2;
+      const r = others.length > 12 && i % 2 ? 95 : 125;
+      return { n, x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r * 0.85 };
+    });
+    const lines = pts.map((p) => `<line x1="${cx}" y1="${cy}" x2="${p.x}" y2="${p.y}" stroke="currentColor" stroke-opacity=".18"/>`).join("");
+    const dots = pts.map((p) => `<g><circle cx="${p.x}" cy="${p.y}" r="6" fill="${color(p.n.group)}"><title>${esc(p.n.group)}: ${esc(p.n.label)}</title></circle>
+      <text x="${p.x}" y="${p.y - 9}" font-size="9" text-anchor="middle" fill="currentColor" opacity=".8">${esc(String(p.n.label).slice(0, 18))}</text></g>`).join("");
+    const legend = groups.map((grp) => `<span style="font-size:11px;margin-right:10px"><span style="color:${color(grp)}">●</span> ${esc(grp)}</span>`).join("");
+    return `<svg id="graph" viewBox="0 0 ${W} ${H}">${lines}<circle cx="${cx}" cy="${cy}" r="10" fill="var(--accent)"/>
+      <text x="${cx}" y="${cy + 24}" font-size="10" text-anchor="middle" fill="currentColor" font-weight="600">${esc(g.nodes[0].label.slice(0, 28))}</text>${dots}</svg>
+      <div>${legend}</div>${g.nodes.length > 25 ? `<div class="muted">+${g.nodes.length - 25} more nodes</div>` : ""}`;
+  }
+
+  // ---------- watchlist
+  async function loadWatchlist() {
+    try {
+      const { items } = await api("/watchlist");
+      $("#wl-list").innerHTML = items.length
+        ? items.map((i) => `<div class="wl"><div class="x"><div><b>${esc(i.target)}</b></div>
+            <div class="muted">${esc(i.vector)}${i.notes ? " · " + esc(i.notes) : ""} · ${i.last_checked_at ? "checked " + new Date(i.last_checked_at).toLocaleDateString() : "never checked"}</div></div>
+            <button data-scan="${i.id}">Scan</button><button data-del="${i.id}">✕</button></div>`).join("")
+        : `<span class="muted">No targets yet. Add your own email, domain or IP to re-check it quickly.</span>`;
+      $("#wl-list").querySelectorAll("[data-del]").forEach((b) => b.onclick = async () => {
+        await api("/watchlist/" + b.dataset.del, { method: "DELETE" }).catch((e) => toast(e.message));
+        loadWatchlist();
+      });
+      $("#wl-list").querySelectorAll("[data-scan]").forEach((b) => b.onclick = () => {
+        const item = items.find((i) => String(i.id) === b.dataset.scan);
+        state.vector = item.vector; renderVectors(); renderSources();
+        $("#target").value = item.target;
+        document.querySelector('nav button[data-tab="recon"]').click();
+        window.scrollTo(0, 0);
+      });
+    } catch (e) { $("#wl-list").innerHTML = `<span class="muted">${esc(e.message)}</span>`; }
+  }
+  async function addWatch(vector, target, notes) {
+    try {
+      await api("/watchlist", { method: "POST", body: JSON.stringify({ vector, target, notes }) });
+      toast("Added to watchlist."); haptic("success");
+      return true;
+    } catch (e) { toast(e.message); haptic("error"); return false; }
+  }
+  $("#wl-add").onclick = async () => {
+    if (await addWatch($("#wl-vector").value, $("#wl-target").value, $("#wl-notes").value)) {
+      $("#wl-target").value = ""; $("#wl-notes").value = ""; loadWatchlist();
+    }
+  };
+
+  // ---------- wallet
+  async function loadWallet() {
+    try {
+      const w = await api("/wallet");
+      setCredits(w.credits);
+      $("#w-stars").textContent = w.totalStarsSpent ? `${w.totalStarsSpent} ⭐ spent in total` : "";
+      $("#tx").innerHTML = w.transactions.length
+        ? w.transactions.map((t) => `<div class="pack"><div>+${t.credits_granted} credits<div class="muted">${new Date(t.created_at).toLocaleString()}</div></div><div>${t.stars_amount} ⭐</div></div>`).join("")
+        : `<span class="muted">None yet.</span>`;
+    } catch (e) {
+      if (e.status === 401) $("#credits").textContent = "open in Telegram";
+      else toast(e.message);
+    }
+  }
+  function renderPacks() {
+    $("#packs").innerHTML = state.cfg.packs.map((p) => `<div class="pack"><div><b>${esc(p.title)}</b><div class="muted">${p.credits} credits</div></div>
+      <button class="btn" data-pack="${p.id}">${p.stars} ⭐</button></div>`).join("");
+    $("#packs").querySelectorAll("[data-pack]").forEach((b) => b.onclick = () => buy(b.dataset.pack, b));
+  }
+  async function buy(packId, btn) {
+    if (!tg?.openInvoice || !tg.initData) return toast("Payments only work inside Telegram.");
+    btn.disabled = true;
+    try {
+      const { invoiceUrl } = await api("/stars/invoice", { method: "POST", body: JSON.stringify({ packId }) });
+      tg.openInvoice(invoiceUrl, (status) => {
+        if (status === "paid") {
+          haptic("success"); toast("Payment received — adding credits…");
+          // The webhook grants the credits; poll briefly until they land.
+          let n = 0; const before = state.credits;
+          const t = setInterval(async () => { await loadWallet(); if (state.credits !== before || ++n > 8) clearInterval(t); }, 1500);
+        } else if (status === "failed") { haptic("error"); toast("Payment failed."); }
+      });
+    } catch (e) { toast(e.message); }
+    finally { btn.disabled = false; }
+  }
+  $("#dev-btn").onclick = async () => {
+    try { const r = await api("/dev/credits", { method: "POST", body: JSON.stringify({ amount: 100 }) }); setCredits(r.credits); loadWallet(); }
+    catch (e) { toast(e.message); }
+  };
+
+  // ---------- boot
+  (async () => {
+    try {
+      state.cfg = await (await fetch("/api/config")).json();
+    } catch { return toast("Server unreachable."); }
+    $("#wl-vector").innerHTML = state.cfg.vectors.map((v) => `<option>${v}</option>`).join("");
+    $("#dev-grant").hidden = !(state.cfg.devMode && !tg?.initData);
+    if (!tg?.initData && !devId) toast(state.cfg.devMode ? "Not in Telegram — add ?dev=1 to the URL to test." : "Please open IntelBase from Telegram.");
+    renderVectors(); renderSources(); renderPacks(); loadWallet();
+  })();
+})();
+</script>
+</body>
+</html>
