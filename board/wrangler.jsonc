@@ -1,0 +1,11 @@
+{
+  "name": "bp-board",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-15",
+  "workers_dev": true,
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "vars": { "PUBLIC_URL": "https://bp-board.h55yt62wr8.workers.dev", "FEED_URL": "https://bestpreviews-mini.h55yt62wr8.workers.dev/api/feed" },
+  "d1_databases": [{ "binding": "DB", "database_name": "bp-board", "database_id": "9f1f5ec0-bc30-4fa2-8dd1-d3d9ba7830c2" }],
+  "observability": { "enabled": true }
+  // Secrets (wrangler secret put): BOARD_PASSWORD, SESSION_SECRET, TG_BOT_TOKEN, TG_CHAT_ID. Optional var: PUBLIC_URL.
+}
