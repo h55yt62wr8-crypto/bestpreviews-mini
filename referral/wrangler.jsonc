@@ -1,0 +1,10 @@
+{
+  "name": "bp-referral",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-15",
+  "workers_dev": true,
+  "vars": { "CHANNEL_ID": "@BestPreviews_ai" },
+  "d1_databases": [{ "binding": "DB", "database_name": "bp-referral", "database_id": "f790c77b-391a-4a82-8961-2517e4cbf750" }],
+  "observability": { "enabled": true }
+  // Secrets (wrangler secret put): BOT_TOKEN, WEBHOOK_SECRET (any long random string, letters/digits/_/-).
+}
